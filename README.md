@@ -56,3 +56,7 @@ python3 -m pip install numpy scipy opencv-python-headless
 - [EuRoC replay and blackout diagnostics](docs/week2.md)
 - [Demo chapters and CV wording](docs/portfolio.md)
 - [ORB-SLAM3 patch attribution and license](patches/README.md)
+
+## License
+
+The patches in [`patches/`](patches/README.md) are derived from ORB-SLAM3 and are provided under the GNU General Public License v3 ([`patches/COPYING`](patches/COPYING)). The remaining original code has no license file yet, so no reuse rights are granted beyond what GitHub's terms allow for viewing and forking. Open an issue to ask about reuse.
