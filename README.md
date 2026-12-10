@@ -1,5 +1,7 @@
 # ReLocate
 
+[![Tests](https://github.com/David-Trinh-05/relocate-uav-slam/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Trinh-05/relocate-uav-slam/actions/workflows/ci.yml)
+
 **Multi-hypothesis relocalization for UAV visual–inertial SLAM.** ReLocate estimates a drone's 6-DoF pose in a fixed map after a camera blackout. When stereo images fit several locations, it keeps a pose for each plausible region and waits for enough evidence to confirm one.
 
 ## Demo
@@ -29,6 +31,14 @@ ReLocate recovered correctly in two of the baseline's three false-pose cases and
 With the same three-frame confirmation rule, keeping two poses reduced keyframe comparisons by **53.1%** versus keeping one, with identical outcomes and publication timestamps. [Controlled comparison](docs/week5.md)
 
 The native Hamming matcher and per-frame match cache brought 1× replay processing from **139.64 to 22.91 ms/frame p95** on the tested i7-13700H. All 450 synthetic pose traces and publication decisions matched the original implementation. In a separate replay of recorded EuRoC UAV data, the optimized implementation measured **45.62 ms/frame p95** and published four correct poses, zero false poses and three timeouts across seven query segments. Both measured p95 values are within the **50 ms** frame budget at 20 Hz. [Throughput and recorded replay](docs/recorded-replay.md)
+
+## Limitations
+
+- No real flight. Every result comes from synthetic sequences or offline replay of recorded data; ReLocate has not run on board a drone.
+- The main benchmark is synthetic and small: 18 outages in one map with two corridors 6 m apart, 9 of them held out.
+- Fewer false poses come at a cost: on the held-out set ReLocate gave no pose within 5 s in 3 of 9 outages, and in 2 of those the baseline had found the correct pose.
+- The recorded-data check is one EuRoC replay with 7 query segments, 3 of which timed out.
+- Timing was measured on one machine (i7-13700H). The CI runs the native matcher tests only, not the benchmark, which needs the ORB-SLAM3 build.
 
 ## Run locally
 
