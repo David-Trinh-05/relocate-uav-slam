@@ -6,7 +6,9 @@
 
 ## Demo
 
-[![ReLocate confirms the correct corridor after a visual cue appears](demo/preview.png)](demo/relocate.mp4)
+[![ReLocate waits between corridors A and B, then confirms B when a wall marker enters the right camera, while ORB-SLAM3 stays in the wrong corridor](demo/confirm.gif)](demo/relocate.mp4)
+
+*10 s excerpt (0:40–0:50) of the demo video: ORB-SLAM3 has already published the wrong corridor; ReLocate confirms the right one once the marker appears.*
 
 The 76-second demo shows both methods on the same stereo input. ORB-SLAM3 publishes a pose in the wrong corridor at the first unmasked frame. ReLocate confirms the correct corridor after a distinctive marker enters view. A second clip shows it withholding a pose when the corridors remain visually identical. [Watch the captioned MP4](https://raw.githubusercontent.com/David-Trinh-05/relocate-uav-slam/main/demo/relocate.mp4)
 
