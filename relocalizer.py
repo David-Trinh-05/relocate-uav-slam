@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from benchmark import sha256
-from orb_matcher import bounded_matches
+from orb_matcher import NativeMatcher, bounded_matches
 
 
 MAX_UNOBSERVED_FRAMES = 8
@@ -169,18 +169,25 @@ class SearchResult:
 
 
 class Relocalizer:
-    def __init__(self, mapping, detector, policy=POLICIES["multi-temporal"], matcher=None, cache_matches=True):
+    def __init__(self, mapping, detector, policy=POLICIES["multi-temporal"], matcher=None, cache_matches=True,
+                 pool=None, right_detector=None):
         self.mapping = mapping
         self.detector = detector
+        self.pool = pool
+        self.right_detector = right_detector
+        if pool is not None and (right_detector is None or right_detector is detector):
+            raise ValueError("parallel stereo needs separate ORB detectors")
         self.policy = policy
         self.matcher = matcher if matcher is not None else cv.BFMatcher(cv.NORM_HAMMING, crossCheck=True)
+        if pool is not None and not isinstance(self.matcher, NativeMatcher):
+            raise ValueError("parallel matching requires a stateless native matcher")
         self.cache_matches = cache_matches
         self.hypotheses = {}
         self.pending_region = None
         self.streak = 0
 
-    def stereo_matches(self, pixels, descriptors, right):
-        right_pixels, right_descriptors = features(self.detector, right)
+    def stereo_matches(self, pixels, descriptors, right_features):
+        right_pixels, right_descriptors = right_features
         paired = np.full((len(pixels), 2), np.nan)
         if right_descriptors is None:
             return paired
@@ -231,12 +238,18 @@ class Relocalizer:
 
     def region_evidence(self, region, pixels, match_reference, stereo, predicted, query_histogram):
         def candidates(keyframes):
-            ranked = []
-            for keyframe in keyframes:
-                matches = match_reference(keyframe)
-                ranked.append((keyframe, matches))
+            # Submit the whole shortlist before waiting. Only this thread owns
+            # the descriptor cache, and equal scores keep their input order.
+            ranked = [(keyframe, match_reference(keyframe)) for keyframe in keyframes]
+            if self.pool is not None:
+                ranked = [(keyframe, job.result()) for keyframe, job in ranked]
             ranked.sort(key=lambda item: len(item[1]), reverse=True)
-            poses = [self.geometry(keyframe, matches, pixels, stereo, predicted) for keyframe, matches in ranked[:4]]
+
+            def solve(pair):
+                return self.geometry(*pair, pixels, stereo, predicted)
+
+            ordered_map = map if self.pool is None else self.pool.map
+            poses = ordered_map(solve, ranked[:4])
             best = max((pose for pose in poses if pose is not None), key=lambda pose: pose.score, default=None)
             return SearchResult(best, len(ranked[0][1]), len(ranked))
 
@@ -254,8 +267,15 @@ class Relocalizer:
         return candidates(self.mapping.global_references(region, query_histogram))
 
     def update(self, left, right, gyro_step):
+        right_job = self.pool.submit(features, self.right_detector, right) if self.pool is not None else None
         pixels, descriptors = features(self.detector, left)
-        stereo = self.stereo_matches(pixels, descriptors, right) if descriptors is not None else None
+        stereo = None
+        if right_job is not None:
+            right_features = right_job.result()
+        elif descriptors is not None:
+            right_features = features(self.detector, right)
+        if descriptors is not None:
+            stereo = self.stereo_matches(pixels, descriptors, right_features)
         query_histogram = descriptor_histogram(descriptors) if descriptors is not None and self.mapping.appearance else None
         evidence = {}
         search_log = {}
@@ -267,7 +287,8 @@ class Relocalizer:
             identity = keyframe.descriptor_id
             if identity in match_cache:
                 return match_cache[identity]
-            matches = bounded_matches(self.matcher, keyframe.descriptors, descriptors, 40)
+            args = (self.matcher, keyframe.descriptors, descriptors, 40)
+            matches = bounded_matches(*args) if self.pool is None else self.pool.submit(bounded_matches, *args)
             match_calls += 1
             if self.cache_matches:
                 match_cache[identity] = matches

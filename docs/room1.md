@@ -4,6 +4,8 @@
 
 ![Fifteen queries from three flights. Six correct and on time, five correct but late, and four timeouts on the first pass.](../results/room1/windows.png)
 
+[Follow-up experiment](parallel-replay.md) · Four workers reduced p95 processing time by about 25% in a new paired test with identical frame traces. Both the serial and parallel runs used a different load environment from this initial study.
+
 ## What was held fixed?
 
 The [original seven-query protocol](recorded-replay.md) ends after the two shorter recordings have already stopped. The new protocol uses the same frame indices on each flight. Its map and query periods differ from the original, so the two sets of results are reported separately.

@@ -42,6 +42,12 @@ ReLocate returned **11 correct first poses, 4 timeouts and 0 false poses** in 15
 
 [Three-flight study and timeout analysis](docs/room1.md) · [Original seven-query replay](docs/recorded-replay.md) · [Trace audit](audit_euroc.py)
 
+### Within-frame parallelism
+
+I profiled the replay and parallelized stereo decoding, ORB extraction, descriptor matching and pose estimation. In a separate paired study, four workers cut p95 processing time from **62.42 to 46.93 ms** across 873 frames. Reversing the run order yielded **62.25 to 46.77 ms**. Every pose trace matched the serial run. The trade-off was higher CPU time per frame.
+
+[Performance study and reproduction steps](docs/parallel-replay.md) · [Trace comparison](compare_workers.py) · [Concurrency tests](tests/test_workers.py)
+
 ## Limitations
 
 - No real flight. Every result comes from synthetic sequences or offline replay of recorded data; ReLocate has not run on board a drone.

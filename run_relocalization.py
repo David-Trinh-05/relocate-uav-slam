@@ -1,6 +1,7 @@
 """Run and score a relocalization policy on the fixed-map benchmark."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import csv
 import json
@@ -68,8 +69,9 @@ def observe(root, incident, relocalizer, log, timing=None):
             started = time.monotonic_ns() - epoch
             cpu_start = time.process_time_ns()
         step = gyro.rotation(previous, stamp)
-        left = read_gray(root / row["left"])
-        right = read_gray(root / row["right"])
+        paths = (root / row["left"], root / row["right"])
+        decode = map if relocalizer.pool is None else relocalizer.pool.map
+        left, right = decode(read_gray, paths)
         region, trace = relocalizer.update(left, right, step)
         if timing is not None:
             finished = time.monotonic_ns() - epoch
@@ -110,9 +112,13 @@ def score(root, incident, decision):
 
 
 def run(root, output, split, incident_id, method="multi-temporal", realtime=False, opencv_threads=None,
-        matcher_mode="auto", cache_matches=True, use_index=True):
+        matcher_mode="auto", cache_matches=True, use_index=True, workers=1):
     matcher = make_matcher(matcher_mode)
     backend = "native" if isinstance(matcher, NativeMatcher) else "opencv"
+    if workers < 1:
+        raise ValueError("workers must be positive")
+    if workers > 1 and (backend != "native" or opencv_threads not in (None, 1)):
+        raise ValueError("parallel replay requires the native matcher and one OpenCV thread")
     if opencv_threads is None:
         opencv_threads = 1 if backend == "native" else 4
     if opencv_threads < 1:
@@ -130,13 +136,16 @@ def run(root, output, split, incident_id, method="multi-temporal", realtime=Fals
     output.mkdir(parents=True, exist_ok=False)
     results = []
     timing_file = (output / "timing.csv").open("w", newline="") if realtime else nullcontext()
-    with timing_file as stream:
+    executor = ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext()
+    right_detector = cv.ORB_create(nfeatures=900) if workers > 1 else None
+    with timing_file as stream, executor as pool:
         timing = csv.writer(stream) if stream is not None else None
         if timing is not None:
             timing.writerow(TIMING_FIELDS)
         for incident in incidents:
             with (output / f"{incident['incident_id']}.jsonl").open("w") as trace:
-                decision = observe(root, incident, Relocalizer(mapping, detector, policy, matcher, cache_matches), trace, timing)
+                tracker = Relocalizer(mapping, detector, policy, matcher, cache_matches, pool, right_detector)
+                decision = observe(root, incident, tracker, trace, timing)
             result = score(root, incident, decision)
             results.append(result)
             print(result["incident_id"], result["outcome"], result.get("recovery_ms", "–"), flush=True)
@@ -146,7 +155,7 @@ def run(root, output, split, incident_id, method="multi-temporal", realtime=Fals
         "manifest_sha256": sha256(manifest_path), "map_sha256": manifest["map"]["sha256"], "cases": results,
     }
     if realtime:
-        summary["runtime"] = {"matcher": backend, "opencv_threads": opencv_threads,
+        summary["runtime"] = {"matcher": backend, "opencv_threads": opencv_threads, "workers": workers,
                               "cache_matches": cache_matches, "indexed_regions": sorted(mapping.appearance)}
     write_json(output / "summary.json", summary)
 
@@ -158,6 +167,7 @@ def main():
     parser.add_argument("--split", choices=("development", "held_out"), default="development")
     parser.add_argument("--method", choices=POLICIES, default="multi-temporal")
     parser.add_argument("--realtime", action="store_true", help="pace frames at sensor time and record timing.csv")
+    parser.add_argument("--workers", type=int, default=1, help="within-frame workers (native matcher only)")
     parser.add_argument("--opencv-threads", type=int, help="OpenCV worker limit (native 1, OpenCV 4 by default)")
     parser.add_argument("--matcher", choices=("auto", "native", "opencv"), default="auto")
     parser.add_argument("--no-match-cache", action="store_true", help="recompute identical descriptor matches")
@@ -166,7 +176,7 @@ def main():
     args = parser.parse_args()
     try:
         run(args.benchmark.resolve(), args.output, args.split, args.incident, args.method, args.realtime,
-            args.opencv_threads, args.matcher, not args.no_match_cache, not args.exhaustive_retrieval)
+            args.opencv_threads, args.matcher, not args.no_match_cache, not args.exhaustive_retrieval, args.workers)
     except (KeyError, OSError, ValueError) as error:
         parser.exit(1, f"Relocalization failed: {error}\n")
 
