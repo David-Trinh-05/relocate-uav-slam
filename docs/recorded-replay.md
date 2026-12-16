@@ -1,4 +1,6 @@
-# Real-time replay and recorded UAV data
+# Original paced replay and recorded UAV data
+
+The [three-flight study](room1.md) uses a separate schedule and reports both sensor and wall deadlines.
 
 ReLocate uses a C++ Hamming matcher to compute both nearest-neighbor directions in one traversal. The matcher stops evaluating a descriptor pair once its partial distance exceeds the acceptance threshold. It preserves OpenCV's match order, Hamming distances and first-index tie behavior for all accepted pairs. The Python frontend reuses matches within each observation when reference descriptor arrays are identical, including repeated comparisons in a fallback search.
 

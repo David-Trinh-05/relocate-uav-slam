@@ -1,0 +1,128 @@
+{
+  "benchmark": "EuRoC MAV V1_03_difficult",
+  "manifest_sha256": "10ecced0d3a75862fceefb8d1d016a956ba5460de66e1455b2d765217b4604a0",
+  "map_sha256": "9248183f9cbada1a576d10612e79a576fc93b4d275aa7c57844cb4113a8b1053",
+  "split": "held_out",
+  "runtime": {
+    "matcher": "native",
+    "opencv_threads": 1,
+    "cache_matches": true,
+    "indexed_regions": [
+      "lower-y",
+      "upper-y"
+    ]
+  },
+  "host": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "logical_cpus": 20,
+    "kernel": "7.0.0-44-generic",
+    "cpu0_governor": "powersave",
+    "python": "3.12.3",
+    "opencv_python": "5.0.0",
+    "opencv_system": "4.6.0",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "openblas_num_threads": "1",
+    "omp_num_threads": "1"
+  },
+  "timing": {
+    "processed_frames": 243,
+    "service_wall": {
+      "p50_ms": 84.4284,
+      "p95_ms": 134.02
+    },
+    "process_cpu": {
+      "p50_ms": 83.1331,
+      "p95_ms": 132.2952
+    },
+    "queue_delay": {
+      "p50_ms": 1622.1106,
+      "p95_ms": 3509.9013
+    },
+    "capture_to_ready": {
+      "p50_ms": 1681.5717,
+      "p95_ms": 3593.3925
+    },
+    "service_over_frame_period": 233,
+    "ready_after_frame_period": 242,
+    "frames_with_waiting_queue_after_processing": 241,
+    "max_waiting_frames": 46
+  },
+  "outcomes": {
+    "timeout": 1,
+    "correct": 4
+  },
+  "keyframe_comparisons": 3060,
+  "descriptor_match_calls": 3050,
+  "cases": [
+    {
+      "incident_id": "V1_03_difficult-frame-900-outage",
+      "scenario": "recorded_replay",
+      "target_region": null,
+      "outcome": "timeout",
+      "frames": 101,
+      "max_waiting_frames": 39,
+      "wall_until_decision_ms": 9191.4676
+    },
+    {
+      "incident_id": "V1_03_difficult-frame-1050-outage",
+      "scenario": "recorded_replay",
+      "target_region": null,
+      "outcome": "correct",
+      "published_region": "lower-y",
+      "publication_frame": 2,
+      "recovery_ms": 100.0,
+      "visual_cue_ms": null,
+      "position_error_m": 0.10366,
+      "rotation_error_deg": 1.5442,
+      "frames": 3,
+      "max_waiting_frames": 3,
+      "wall_until_decision_ms": 297.9475
+    },
+    {
+      "incident_id": "V1_03_difficult-frame-1200-outage",
+      "scenario": "recorded_replay",
+      "target_region": null,
+      "outcome": "correct",
+      "published_region": "lower-y",
+      "publication_frame": 93,
+      "recovery_ms": 4649.999872,
+      "visual_cue_ms": null,
+      "position_error_m": 0.18703,
+      "rotation_error_deg": 2.2405,
+      "frames": 94,
+      "max_waiting_frames": 46,
+      "wall_until_decision_ms": 8111.7756
+    },
+    {
+      "incident_id": "V1_03_difficult-frame-1350-outage",
+      "scenario": "recorded_replay",
+      "target_region": null,
+      "outcome": "correct",
+      "published_region": "upper-y",
+      "publication_frame": 38,
+      "recovery_ms": 1900.0,
+      "visual_cue_ms": null,
+      "position_error_m": 0.13229,
+      "rotation_error_deg": 2.3451,
+      "frames": 39,
+      "max_waiting_frames": 28,
+      "wall_until_decision_ms": 3301.339
+    },
+    {
+      "incident_id": "V1_03_difficult-frame-1500-outage",
+      "scenario": "recorded_replay",
+      "target_region": null,
+      "outcome": "correct",
+      "published_region": "lower-y",
+      "publication_frame": 5,
+      "recovery_ms": 249.999872,
+      "visual_cue_ms": null,
+      "position_error_m": 0.01975,
+      "rotation_error_deg": 0.345,
+      "frames": 6,
+      "max_waiting_frames": 2,
+      "wall_until_decision_ms": 394.5738
+    }
+  ]
+}

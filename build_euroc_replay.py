@@ -20,7 +20,35 @@ MAP_VERSION = "euroc-vicon-room-1-v1"
 MAPPING_FRAMES = tuple(range(60, 1500, 15))
 OUTAGES = tuple(zip(range(1630, 2720, 180), (10, 20, 40, 10, 20, 40, 10), strict=True))
 OBSERVATION_FRAMES = 100
-SOURCE_FIRST_TIMESTAMP_NS = 1_403_715_273_262_142_976
+ROOM_MAPPING = tuple(range(60, 821, 8))
+ROOM_OUTAGES = ((900, 10), (1050, 20), (1200, 40), (1350, 10), (1500, 20))
+# Complete camera timelines in ORB-SLAM3 Examples/Stereo-Inertial/EuRoC_TimeStamps.
+SEQUENCES = {
+    1403715273262142976: ("V1_01_easy", 2912, 1403715418812143104),
+    1403715523912143104: ("V1_02_medium", 1710, 1403715609362142976),
+    1403715886584058112: ("V1_03_difficult", 2149, 1403715993984058112),
+}
+
+
+def schedule(timestamps, protocol):
+    source = SEQUENCES.get(timestamps[0]) if timestamps else None
+    if source is None or len(timestamps) != source[1] or timestamps[-1] != source[2]:
+        raise ValueError("expected a full EuRoC Vicon Room 1 timeline")
+    name = source[0]
+    if protocol == "room1":
+        return name, f"room1-v2-{name}", ROOM_MAPPING, ROOM_OUTAGES
+    if protocol != "legacy" or name != "V1_01_easy":
+        raise ValueError("legacy requires V1_01_easy. Use --protocol room1 for all three sequences")
+    return name, MAP_VERSION, MAPPING_FRAMES, OUTAGES
+
+
+def stereo_timeline(left, right):
+    # V1_02_medium has one trailing cam1 exposure after cam0 and IMU stop.
+    if left and left[0] == 1403715523912143104 and right[-1:] == [1403715609412143104]:
+        right = right[:-1]
+    if left != right:
+        raise ValueError("left and right camera timelines differ")
+    return left
 
 
 class StereoRig:
@@ -72,15 +100,15 @@ def save_images(root, directory, rig, stamp):
     return [path.relative_to(root).as_posix() for path in paths], images
 
 
-def build_reference(root, rig, timestamps, truth):
+def build_reference(root, rig, timestamps, truth, mapping_frames, version):
     mapping = root / "map"
     mapping.mkdir()
-    positions, rotations = rig.camera_truth(truth, [timestamps[frame] for frame in MAPPING_FRAMES])
+    positions, rotations = rig.camera_truth(truth, [timestamps[frame] for frame in mapping_frames])
     region_boundary = float(np.median(positions[:, 1]))
     matcher = cv.StereoSGBM_create(minDisparity=0, numDisparities=96, blockSize=5, P1=200, P2=800,
                                     disp12MaxDiff=1, uniquenessRatio=12, speckleWindowSize=60, speckleRange=2)
     keyframes = []
-    for index, source_frame in enumerate(MAPPING_FRAMES):
+    for index, source_frame in enumerate(mapping_frames):
         stamp = timestamps[source_frame]
         (left, right), images = save_images(root, mapping, rig, stamp)
         disparity = matcher.compute(*images).astype(np.float32) / 16
@@ -97,15 +125,15 @@ def build_reference(root, rig, timestamps, truth):
             "right": indexed_file(root, root / right), "left_optical_z_m": indexed_file(root, depth_path),
         })
     index = mapping / "index.json"
-    write_json(index, {"version": MAP_VERSION, "keyframes": keyframes})
+    write_json(index, {"version": version, "keyframes": keyframes})
     return indexed_file(root, index)
 
 
-def export_query(root, rig, timestamps, truth, imu, mapping, start_index, masked_frames):
+def export_query(root, rig, timestamps, truth, imu, mapping, name, version, start_index, masked_frames):
     resume_index = start_index + masked_frames
     end_index = resume_index + OBSERVATION_FRAMES
     start, resume, end = (timestamps[index] for index in (start_index, resume_index, end_index))
-    query_id = f"V1_01_easy-frame-{start_index}"
+    query_id = f"{name}-frame-{start_index}"
     directory = root / "queries" / query_id
     directory.mkdir(parents=True)
     query_times = timestamps[start_index:end_index + 1]
@@ -129,21 +157,20 @@ def export_query(root, rig, timestamps, truth, imu, mapping, start_index, masked
         (stamp, *(rig.body_from_camera.T @ omega)) for stamp, omega in imu if start <= stamp <= end
     ))
     return {
-        "incident_id": f"{query_id}-outage", "flight_id": "V1_01_easy", "split": "held_out", "scenario": "recorded_replay",
-        "target_region": None, "map_version": MAP_VERSION, "map_sha256": mapping["sha256"], "start_frame": start_index,
+        "incident_id": f"{query_id}-outage", "flight_id": name, "split": "held_out", "scenario": "recorded_replay",
+        "target_region": None, "map_version": version, "map_sha256": mapping["sha256"], "start_frame": start_index,
         "mask_start_ns": start, "first_unmasked_ns": resume, "deadline_ns": end, "first_visual_cue_ns": None,
         "frames": indexed_file(root, frames_path), "imu": indexed_file(root, imu_path),
         "ground_truth": indexed_file(root, gt_path),
     }
 
 
-def build(root, sequence):
+def build(root, sequence, protocol="legacy"):
     mav = sequence / "mav0"
     sensors = [mav / "cam0", mav / "cam1"]
     timelines = [read_timestamps(sensor / "data.csv", ",") for sensor in sensors]
-    timestamps = timelines[0]
-    if timestamps != timelines[1] or len(timestamps) != 2912 or timestamps[0] != SOURCE_FIRST_TIMESTAMP_NS:
-        raise ValueError("expected the complete synchronized ASL EuRoC V1_01_easy dataset")
+    timestamps = stereo_timeline(*timelines)
+    name, version, mapping_frames, outages = schedule(timestamps, protocol)
     truth_path = mav / "state_groundtruth_estimate0/data.csv"
     imu_path = mav / "imu0/data.csv"
     source_truth = Reference(truth_path)
@@ -158,14 +185,15 @@ def build(root, sequence):
     blank = root / "blank.png"
     if not cv.imwrite(str(blank), np.zeros(rig.size[::-1], dtype=np.uint8)):
         raise OSError("cannot write blank stereo frame")
-    mapping = build_reference(root, rig, timestamps, source_truth)
-    incidents = [export_query(root, rig, timestamps, source_truth, imu, mapping, *outage) for outage in OUTAGES]
+    mapping = build_reference(root, rig, timestamps, source_truth, mapping_frames, version)
+    incidents = [export_query(root, rig, timestamps, source_truth, imu, mapping, name, version, *outage)
+                 for outage in outages]
     write_json(root / "manifest.json", {
-        "schema_version": 1, "source_sequence": "EuRoC MAV V1_01_easy", "map_version": MAP_VERSION,
+        "schema_version": 1, "source_sequence": f"EuRoC MAV {name}", "map_version": version,
         "source_files": {"camera0_calibration": indexed_file(sequence, sensors[0] / "sensor.yaml"),
                          "camera1_calibration": indexed_file(sequence, sensors[1] / "sensor.yaml"),
                          "imu": indexed_file(sequence, imu_path), "ground_truth": indexed_file(sequence, truth_path)},
-        "mapping_source_frames": list(MAPPING_FRAMES), "map": mapping,
+        "mapping_source_frames": list(mapping_frames), "map": mapping,
         "calibration": {"camera_intrinsics": rig.intrinsics.tolist(), "image_size": list(rig.size),
                         "right_from_left_translation_m": [-rig.baseline, 0, 0], "camera_period_ns": 50_000_000,
                         "imu_period_ns": 5_000_000, "imu_body_frame": "rectified_left_camera"},
@@ -177,6 +205,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sequence", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--protocol", choices=("legacy", "room1"), default="legacy",
+                        help="Original seven easy queries or five matched windows per flight")
     args = parser.parse_args()
     cv.setNumThreads(4)
     try:
@@ -185,7 +215,7 @@ def main():
             raise ValueError(f"output already exists: {args.output}")
         with TemporaryDirectory(dir=args.output.parent, prefix=".euroc-replay-") as staging:
             archive = Path(staging) / "dataset"
-            build(archive, args.sequence.resolve())
+            build(archive, args.sequence.resolve(), args.protocol)
             archive.rename(args.output)
     except (KeyError, OSError, ValueError, cv.error, yaml.YAMLError) as error:
         parser.exit(1, f"EuRoC replay build failed: {error}\n")

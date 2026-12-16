@@ -1,0 +1,6 @@
+incident,outcome,frames,no_candidate,multiple_gates,left_only,stereo_only,coverage_only,geometry_ready,longest_streak,timeout_top_in_tolerance,timeout_ready_in_tolerance,timeout_coverage_only_in_tolerance
+V1_03_difficult-frame-900-outage,timeout,101,101,0,0,0,0,0,0,0,0,0
+V1_03_difficult-frame-1050-outage,correct,3,0,0,0,0,0,3,3,,,
+V1_03_difficult-frame-1200-outage,correct,94,26,31,5,0,22,10,3,,,
+V1_03_difficult-frame-1350-outage,correct,39,10,6,0,0,16,7,3,,,
+V1_03_difficult-frame-1500-outage,correct,6,0,1,2,0,0,3,3,,,

@@ -32,15 +32,23 @@ ReLocate recovered correctly in two of the baseline's three false-pose cases and
 
 With the same three-frame confirmation rule, keeping two poses reduced keyframe comparisons by **53.1%** versus keeping one, with identical outcomes and publication timestamps. [Controlled comparison](docs/week5.md)
 
-The native Hamming matcher and per-frame match cache brought 1× replay processing from **139.64 to 22.91 ms/frame p95** on the tested i7-13700H. All 450 synthetic pose traces and publication decisions matched the original implementation. In a separate replay of recorded EuRoC UAV data, the optimized implementation measured **45.62 ms/frame p95** and published four correct poses, zero false poses and three timeouts across seven query segments. Both measured p95 values are within the **50 ms** frame budget at 20 Hz. [Throughput and recorded replay](docs/recorded-replay.md)
+The native Hamming matcher and per-frame match cache brought 1× replay processing from **139.64 to 22.91 ms/frame p95** on the tested i7-13700H. All 450 synthetic pose traces and publication decisions matched the original implementation.
+
+### Recorded data · EuRoC Vicon Room 1
+
+ReLocate returned **11 correct first poses, 4 timeouts and 0 false poses** in 15 windows from three recorded flights. The repeat produced the same decisions. Under load, only **6 of 15** queries on the first pass and **7 of 15** on the repeat returned a correct pose within five seconds of wall time.
+
+[![Per-query comparison of recorded sensor time and wall time](results/room1/windows.png)](docs/room1.md)
+
+[Three-flight study and timeout analysis](docs/room1.md) · [Original seven-query replay](docs/recorded-replay.md) · [Trace audit](audit_euroc.py)
 
 ## Limitations
 
 - No real flight. Every result comes from synthetic sequences or offline replay of recorded data; ReLocate has not run on board a drone.
 - The main benchmark is synthetic and small: 18 outages in one map with two corridors 6 m apart, 9 of them held out.
 - Fewer false poses come at a cost: on the held-out set ReLocate gave no pose within 5 s in 3 of 9 outages, and in 2 of those the baseline had found the correct pose.
-- The recorded-data check is one EuRoC replay with 7 query segments, 3 of which timed out.
-- Timing was measured on one machine (i7-13700H). The CI runs the native matcher tests only, not the benchmark, which needs the ORB-SLAM3 build.
+- All three EuRoC flights cover the same room. Each map uses reference poses from the same flight and separate query frames. Cross-flight localization remains untested.
+- Timing was measured on one machine (i7-13700H). CI checks the matcher, protocol and published results. Full replays require local data.
 
 ## Run locally
 
