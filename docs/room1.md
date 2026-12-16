@@ -66,6 +66,7 @@ Use the library versions recorded under `host` in the JSON reports for close com
 python3 -m pip install numpy scipy opencv-python-headless PyYAML
 ./build-native-matcher.sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+mkdir -p runs
 study=$(mktemp -d -p runs room1.XXXXXXXX)
 for seq in V1_01_easy V1_02_medium V1_03_difficult; do
     python3 build_euroc_replay.py "data/$seq" "$study/$seq" --protocol room1
