@@ -55,6 +55,26 @@ class EuRoCProtocolTest(unittest.TestCase):
 
 
 class RecordedDataTest(unittest.TestCase):
+    def test_last_frame_timing_accounts_for_wall_time(self):
+        room = Path(__file__).resolve().parents[1] / "results/room1"
+        for run, expected_late in (("primary", 5), ("repeat", 4)):
+            late = 0
+            for label in ("easy", "medium", "difficult"):
+                report = json.loads((room / f"{label}-{run}.json").read_text())
+                for case in report["cases"]:
+                    due = case["last_frame_scheduled_ms"]
+                    wait = case["last_frame_queue_ms"]
+                    service = case["last_frame_service_ms"]
+                    wall = case["wall_until_decision_ms"]
+                    self.assertGreaterEqual(min(due, wait, service), 0)
+                    self.assertAlmostEqual(due + wait + service, wall, delta=0.00021)
+                    if case["outcome"] == "correct":
+                        self.assertAlmostEqual(due, case["recovery_ms"], delta=0.001)
+                        if wall > 5000:
+                            late += 1
+                            self.assertGreater(due + wait, 5000)
+            self.assertEqual(late, expected_late)
+
     def test_published_audits_match_timed_runs(self):
         results = Path(__file__).resolve().parents[1] / "results"
         room = results / "room1"

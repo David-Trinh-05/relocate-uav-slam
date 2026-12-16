@@ -62,6 +62,9 @@
       "outcome": "timeout",
       "frames": 101,
       "max_waiting_frames": 30,
+      "last_frame_scheduled_ms": 5000.0,
+      "last_frame_queue_ms": 2643.3062,
+      "last_frame_service_ms": 87.4691,
       "wall_until_decision_ms": 7730.7752,
       "strongest_unpublished_candidate": {
         "frame": 0,
@@ -85,6 +88,9 @@
       "rotation_error_deg": 1.1343,
       "frames": 95,
       "max_waiting_frames": 54,
+      "last_frame_scheduled_ms": 4700.0,
+      "last_frame_queue_ms": 6763.3552,
+      "last_frame_service_ms": 105.5552,
       "wall_until_decision_ms": 11568.9104
     },
     {
@@ -94,6 +100,9 @@
       "outcome": "timeout",
       "frames": 101,
       "max_waiting_frames": 42,
+      "last_frame_scheduled_ms": 5000.0,
+      "last_frame_queue_ms": 3759.9085,
+      "last_frame_service_ms": 118.3209,
       "wall_until_decision_ms": 8878.2294,
       "strongest_unpublished_candidate": {
         "frame": 12,
@@ -117,6 +126,9 @@
       "rotation_error_deg": 3.283,
       "frames": 86,
       "max_waiting_frames": 61,
+      "last_frame_scheduled_ms": 4250.0001,
+      "last_frame_queue_ms": 7417.8774,
+      "last_frame_service_ms": 167.2566,
       "wall_until_decision_ms": 11835.134
     },
     {
@@ -132,6 +144,9 @@
       "rotation_error_deg": 0.2662,
       "frames": 20,
       "max_waiting_frames": 37,
+      "last_frame_scheduled_ms": 950.0001,
+      "last_frame_queue_ms": 1763.1694,
+      "last_frame_service_ms": 123.0966,
       "wall_until_decision_ms": 2836.2661
     }
   ]

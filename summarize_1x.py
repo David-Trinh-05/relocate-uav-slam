@@ -50,6 +50,9 @@ def summarize(root, output):
             total_calls += sum(item["descriptor_match_calls"] for item in decision["region_search"].values())
             previous_end = end
         details = dict(case, frames=len(rows), max_waiting_frames=max(queue),
+                       last_frame_scheduled_ms=milliseconds(rows[-1]["scheduled_ns"]),
+                       last_frame_queue_ms=milliseconds(samples[-1]["queue"]),
+                       last_frame_service_ms=milliseconds(samples[-1]["service"]),
                        wall_until_decision_ms=milliseconds(rows[-1]["finished_ns"]))
         if case["outcome"] == "timeout":
             candidates = [(decision["frame"], candidate) for decision in trace

@@ -62,6 +62,9 @@
       "outcome": "timeout",
       "frames": 101,
       "max_waiting_frames": 39,
+      "last_frame_scheduled_ms": 5000.0,
+      "last_frame_queue_ms": 4099.2554,
+      "last_frame_service_ms": 92.2122,
       "wall_until_decision_ms": 9191.4676
     },
     {
@@ -77,6 +80,9 @@
       "rotation_error_deg": 1.5442,
       "frames": 3,
       "max_waiting_frames": 3,
+      "last_frame_scheduled_ms": 100.0,
+      "last_frame_queue_ms": 94.6729,
+      "last_frame_service_ms": 103.2746,
       "wall_until_decision_ms": 297.9475
     },
     {
@@ -92,6 +98,9 @@
       "rotation_error_deg": 2.2405,
       "frames": 94,
       "max_waiting_frames": 46,
+      "last_frame_scheduled_ms": 4649.9999,
+      "last_frame_queue_ms": 3396.7369,
+      "last_frame_service_ms": 65.0389,
       "wall_until_decision_ms": 8111.7756
     },
     {
@@ -107,6 +116,9 @@
       "rotation_error_deg": 2.3451,
       "frames": 39,
       "max_waiting_frames": 28,
+      "last_frame_scheduled_ms": 1900.0,
+      "last_frame_queue_ms": 1316.4437,
+      "last_frame_service_ms": 84.8953,
       "wall_until_decision_ms": 3301.339
     },
     {
@@ -122,6 +134,9 @@
       "rotation_error_deg": 0.345,
       "frames": 6,
       "max_waiting_frames": 2,
+      "last_frame_scheduled_ms": 249.9999,
+      "last_frame_queue_ms": 80.5307,
+      "last_frame_service_ms": 64.0433,
       "wall_until_decision_ms": 394.5738
     }
   ]

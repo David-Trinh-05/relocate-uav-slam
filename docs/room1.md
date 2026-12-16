@@ -23,7 +23,18 @@ The [original seven-query protocol](recorded-replay.md) ends after the two short
 
 The 11 correct first poses had a median position error of **7.03 cm** and a median angular error of **1.13°**. Median and p95 recovery times were **1.10 s and 4.75 s** on the sensor clock. Wall times to those same poses were **3.56 s and 12.66 s** on the first pass, then **1.26 s and 8.92 s** on the repeat.
 
-The replay schedules pairs at their recorded timestamps and processes queued pairs in order. Timing starts with the first visible pair and excludes map loading. A decision on a valid sensor frame can arrive late. On the primary medium replay, the query starting at frame 1200 produced a correct pose at 4.80 s of sensor time, available after 13.48 s of wall time. Both passes ran on a shared i7-13700H with other workloads active. CPU load was uncontrolled. These runs do not establish sustained 20 Hz operation.
+The replay schedules pairs at their recorded timestamps and processes queued pairs in order. Timing starts with the first visible pair and excludes map loading. A decision on a valid sensor frame can arrive late. Both passes ran on a shared i7-13700H with other workloads active. CPU load was uncontrolled. These runs do not establish sustained 20 Hz operation.
+
+### Where did the five seconds go?
+
+For every late correct result (five on the first pass and four on the repeat), the decisive frame was still waiting in the queue at the five-second deadline. The JSON reports split the time to a decision into the frame’s scheduled arrival, its wait in the queue and its own processing time.
+
+| Medium · query 1200 | Scheduled arrival | Queue wait | Processing | Pose available |
+|---|---:|---:|---:|---:|
+| [First pass](../results/room1/medium-primary.json) | 4.800 s | 8.496 s | 0.179 s | 13.475 s |
+| [Repeat](../results/room1/medium-repeat.json) | 4.800 s | 0.347 s | 0.049 s | 5.195 s |
+
+Values are rounded independently. Even instantaneous processing of that last frame would have missed the deadline on both passes. A next test should reduce work on earlier frames and track whether the first pose stays correct. Skipping frames can change the three-frame confirmation sequence.
 
 ## Why did the system wait?
 
