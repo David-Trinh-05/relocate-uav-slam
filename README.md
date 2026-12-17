@@ -48,6 +48,8 @@ I profiled the replay and parallelized stereo decoding, ORB extraction, descript
 
 [Performance study and reproduction steps](docs/parallel-replay.md) · [Trace comparison](compare_workers.py) · [Concurrency tests](tests/test_workers.py)
 
+[CPU contention test](docs/cpu-load.md) · Across 12 passes on V1_02_medium, every pose trace matched. With four competing processes, 226 of 227 frames missed the 50 ms deadline on both four-worker passes.
+
 ## Limitations
 
 - No real flight. Every result comes from synthetic sequences or offline replay of recorded data; ReLocate has not run on board a drone.
