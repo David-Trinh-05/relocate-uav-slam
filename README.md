@@ -4,6 +4,8 @@
 
 **Multi-hypothesis relocalization for UAV visual–inertial SLAM.** ReLocate estimates a drone's 6-DoF pose in a fixed map after a camera blackout. When stereo images fit several locations, it keeps a pose for each plausible region and waits for enough evidence to confirm one.
 
+**[Cross-flight evaluation](docs/transfer.md)** · With 96 fixed keyframes, spreading the source views over a longer flight increased correct first poses from 3 to 6 in ten EuRoC queries. It also introduced one false pose. [Inspect every query](results/transfer/transfer.png).
+
 ## Demo
 
 [![ReLocate waits between corridors A and B, then confirms B when a wall marker enters the right camera, while ORB-SLAM3 stays in the wrong corridor](demo/confirm.gif)](demo/relocate.mp4)
